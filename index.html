@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TeamHub — Customer Rep Portal</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+
+<script>
+  UPLOADCARE_PUBLIC_KEY = 'ac02fe20dc3642b0eb00'; // Replace with your key for production
+</script>
+<script src="https://ucarecdn.com/libs/widget/3.x.x/uploadcare.full.min.js"></script>
+
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg-primary: #ffffff;
+    --bg-secondary: #f5f5f3;
+    --bg-tertiary: #efefec;
+    --text-primary: #1a1a1a;
+    --text-secondary: #555550;
+    --text-tertiary: #999993;
+    --border-light: rgba(0,0,0,0.08);
+    --border-mid: rgba(0,0,0,0.14);
+    --border-strong: rgba(0,0,0,0.22);
+    --accent: #185FA5;
+    --accent-hover: #0C447C;
+    --accent-light: #E6F1FB;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --radius-xl: 16px;
+    --font: 'DM Sans', system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg-primary: #1c1c1a;
+      --bg-secondary: #252522;
+      --bg-tertiary: #111110;
+      --text-primary: #f0f0ec;
+      --text-secondary: #a8a8a0;
+      --text-tertiary: #666660;
+      --border-light: rgba(255,255,255,0.07);
+      --border-mid: rgba(255,255,255,0.12);
+      --border-strong: rgba(255,255,255,0.2);
+      --accent: #4A9FDB;
+      --accent-hover: #378ADD;
+      --accent-light: #0a2035;
+    }
+  }
+  html, body { height: 100%; font-family: var(--font); background: var(--bg-tertiary); color: var(--text-primary); font-size: 15px; }
+  .app { display: flex; height: 100vh; overflow: hidden; }
+
+  /* Loaders */
+  @keyframes spin { 100% { transform: rotate(360deg); } }
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 0.75s linear infinite; }
+  .global-loader { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; gap: 12px; color: var(--text-tertiary); font-size: 13px; font-weight: 500; }
+  .global-loader .spinner { width: 28px; height: 28px; border-width: 3px; color: var(--accent); }
+  
+  /* Buttons */
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: var(--radius-md); font-size: 13px; font-weight: 500; cursor: pointer; border: 0.5px solid var(--border-mid); background: var(--bg-primary); color: var(--text-primary); transition: all 0.15s; font-family: var(--font); }
+  .btn:hover:not(:disabled) { background: var(--bg-secondary); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover:not(:disabled) { background: var(--accent-hover); }
+  .btn.success { background: #0F6E56; border-color: #0F6E56; color: #fff; }
+  .btn.success:hover:not(:disabled) { background: #085041; }
+  .btn.danger { background: #A32D2D; border-color: #A32D2D; color: #fff; }
+  .btn.danger:hover:not(:disabled) { background: #791F1F; }
+  .btn:disabled { opacity: 0.65; cursor: not-allowed; }
+  .btn i { font-size: 15px; }
+
+  /* Sidebar */
+  .sidebar { width: 230px; min-width: 230px; background: var(--bg-primary); border-right: 0.5px solid var(--border-light); display: flex; flex-direction: column; }
+  .logo { padding: 22px 18px 16px; border-bottom: 0.5px solid var(--border-light); }
+  .logo-brand { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; color: var(--text-primary); }
+  .logo-brand i { color: var(--accent); font-size: 20px; }
+  .logo-sub { font-size: 11px; color: var(--text-tertiary); margin-top: 3px; letter-spacing: 0.2px; }
+  .nav { padding: 14px 10px; flex: 1; }
+  .nav-section { font-size: 10px; font-weight: 600; color: var(--text-tertiary); letter-spacing: 1px; text-transform: uppercase; padding: 10px 8px 4px; }
+  .nav-item { display: flex; align-items: center; gap: 9px; padding: 9px 10px; border-radius: var(--radius-md); cursor: pointer; font-size: 13px; color: var(--text-secondary); transition: all 0.15s; margin-bottom: 2px; border: none; background: none; width: 100%; text-align: left; font-family: var(--font); }
+  .nav-item:hover { background: var(--bg-secondary); color: var(--text-primary); }
+  .nav-item.active { background: var(--accent-light); color: var(--accent); font-weight: 500; }
+  .nav-item i { font-size: 17px; flex-shrink: 0; }
+  .badge { margin-left: auto; font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 20px; background: #EAF3DE; color: #3B6D11; }
+  .badge.pending { background: #FAEEDA; color: #854F0B; }
+  .sidebar-footer { padding: 14px 18px; border-top: 0.5px solid var(--border-light); }
+  .user-row { display: flex; align-items: center; gap: 10px; }
+  .user-avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--accent-light); color: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; flex-shrink: 0; }
+  .user-name { font-size: 13px; font-weight: 500; color: var(--text-primary); }
+  .user-role { font-size: 11px; color: var(--text-tertiary); }
+
+  /* Main area */
+  .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  .topbar { background: var(--bg-primary); border-bottom: 0.5px solid var(--border-light); padding: 14px 24px; display: flex; align-items: center; gap: 10px; }
+  .topbar-title { font-size: 16px; font-weight: 600; color: var(--text-primary); flex: 1; }
+  .content { flex: 1; overflow-y: auto; padding: 22px 26px; position: relative; }
+
+  /* Filters */
+  .filters { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; align-items: center; }
+  .filter-btn { padding: 5px 14px; border-radius: 20px; font-size: 12px; font-weight: 500; cursor: pointer; border: 0.5px solid var(--border-light); background: var(--bg-primary); color: var(--text-secondary); transition: all 0.15s; font-family: var(--font); }
+  .filter-btn:hover { border-color: var(--border-mid); color: var(--text-primary); }
+  .filter-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .search-box { margin-left: auto; display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: var(--radius-md); border: 0.5px solid var(--border-light); background: var(--bg-primary); }
+  .search-box input { border: none; background: none; outline: none; font-size: 13px; color: var(--text-primary); width: 180px; font-family: var(--font); }
+  .search-box i { font-size: 15px; color: var(--text-tertiary); }
+
+  /* Stats */
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 22px; }
+  .stat-card { background: var(--bg-primary); border: 0.5px solid var(--border-light); border-radius: var(--radius-lg); padding: 16px 18px; }
+  .stat-label { font-size: 11px; color: var(--text-tertiary); margin-bottom: 6px; font-weight: 500; letter-spacing: 0.2px; }
+  .stat-val { font-size: 26px; font-weight: 600; color: var(--text-primary); }
+
+  /* SOP Cards grid */
+  .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; }
+  .card { background: var(--bg-primary); border: 0.5px solid var(--border-light); border-radius: var(--radius-lg); overflow: hidden; cursor: pointer; transition: all 0.2s; }
+  .card:hover { border-color: var(--border-strong); transform: translateY(-1px); box-shadow: 0 4px 16px rgba(0,0,0,0.07); }
+  .card-img { width: 100%; height: 130px; overflow: hidden; background: var(--bg-secondary); display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 6px; color: var(--text-tertiary); font-size: 12px; }
+  .card-img img { width: 100%; height: 100%; object-fit: cover; }
+  .card-body { padding: 14px 16px; }
+  .card-meta { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+  .tag { font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 20px; letter-spacing: 0.2px; }
+  .tag.sop { background: #E6F1FB; color: #185FA5; }
+  .tag.announcement { background: #EEEDFE; color: #534AB7; }
+  .tag.approved { background: #EAF3DE; color: #3B6D11; }
+  .tag.pending { background: #FAEEDA; color: #854F0B; }
+  .tag.draft { background: var(--bg-secondary); color: var(--text-secondary); }
+  .tag.active { background: #EAF3DE; color: #3B6D11; }
+  .card-title { font-size: 14px; font-weight: 500; color: var(--text-primary); margin-bottom: 6px; line-height: 1.4; }
+  .card-desc { font-size: 12px; color: var(--text-secondary); line-height: 1.6; margin-bottom: 10px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .card-footer { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text-tertiary); }
+  .avatar { width: 20px; height: 20px; border-radius: 50%; background: #B5D4F4; color: #185FA5; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 600; flex-shrink: 0; }
+
+  /* Announcements */
+  .announce-list { display: flex; flex-direction: column; gap: 10px; }
+  .announce-card { background: var(--bg-primary); border: 0.5px solid var(--border-light); border-radius: var(--radius-lg); padding: 16px; cursor: pointer; transition: all 0.15s; display: flex; gap: 14px; }
+  .announce-card:hover { border-color: var(--border-strong); }
+  .announce-icon { width: 42px; height: 42px; border-radius: var(--radius-md); background: #EEEDFE; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .announce-icon i { font-size: 20px; color: #534AB7; }
+
+  /* Section headers */
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .section-title { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+
+  /* Empty state */
+  .empty-state { text-align: center; padding: 52px 24px; color: var(--text-tertiary); }
+  .empty-state i { font-size: 36px; margin-bottom: 12px; display: block; }
+  .empty-state p { font-size: 13px; }
+
+  /* Detail view */
+  .detail-header { background: var(--bg-primary); border-bottom: 0.5px solid var(--border-light); padding: 14px 24px; display: flex; align-items: center; gap: 12px; }
+  .detail-body-wrap { padding: 26px; max-width: 760px; }
+  .detail-hero { width: 100%; max-height: 280px; object-fit: cover; border-radius: var(--radius-lg); margin-bottom: 22px; }
+  .detail-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .detail-title { font-size: 24px; font-weight: 600; color: var(--text-primary); margin-bottom: 10px; line-height: 1.3; }
+  .detail-content { font-size: 14px; color: var(--text-secondary); line-height: 1.9; white-space: pre-line; }
+  .approval-box { background: var(--bg-secondary); border: 0.5px solid var(--border-light); border-radius: var(--radius-lg); padding: 18px; margin-top: 24px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .approval-info { font-size: 13px; color: var(--text-secondary); line-height: 1.6; }
+  .approval-actions { display: flex; gap: 8px; flex-shrink: 0; }
+
+  /* Modal */
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 200; display: none; align-items: flex-start; justify-content: center; padding: 48px 20px; overflow-y: auto; }
+  .modal-bg.open { display: flex; }
+  .modal { background: var(--bg-primary); border-radius: var(--radius-xl); width: 100%; max-width: 620px; border: 0.5px solid var(--border-mid); }
+  .modal-header { padding: 20px 22px; border-bottom: 0.5px solid var(--border-light); display: flex; align-items: center; justify-content: space-between; }
+  .modal-title { font-size: 16px; font-weight: 600; color: var(--text-primary); }
+  .modal-body { padding: 22px; }
+  .form-group { margin-bottom: 16px; }
+  .form-label { font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; display: block; text-transform: uppercase; letter-spacing: 0.4px; }
+  .form-input { width: 100%; padding: 9px 12px; border-radius: var(--radius-md); border: 0.5px solid var(--border-mid); background: var(--bg-primary); color: var(--text-primary); font-size: 13px; outline: none; font-family: var(--font); transition: border-color 0.15s; }
+  .form-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(24,95,165,0.1); }
+  textarea.form-input { resize: vertical; min-height: 100px; line-height: 1.7; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .img-upload { border: 1.5px dashed var(--border-mid); border-radius: var(--radius-md); padding: 28px; text-align: center; cursor: pointer; color: var(--text-tertiary); font-size: 13px; background: var(--bg-secondary); transition: all 0.15s; position: relative; }
+  .img-upload:hover { border-color: var(--accent); color: var(--accent); }
+  .img-preview { width: 100%; max-height: 180px; object-fit: cover; border-radius: var(--radius-md); margin-top: 12px; display: none; }
+  .modal-footer { padding: 16px 22px; border-top: 0.5px solid var(--border-light); display: flex; justify-content: flex-end; gap: 8px; }
+
+  /* Toast */
+  .toast { position: fixed; bottom: 24px; right: 24px; background: var(--text-primary); color: var(--bg-primary); padding: 10px 18px; border-radius: var(--radius-md); font-size: 13px; font-weight: 500; z-index: 999; opacity: 0; transform: translateY(8px); transition: all 0.25s; pointer-events: none; }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .sidebar { display: none; }
+    .stats-row { grid-template-columns: repeat(2,1fr); }
+    .form-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-brand"><i class="ti ti-bolt"></i> TeamHub</div>
+      <div class="logo-sub">Customer Rep Portal</div>
+    </div>
+    <nav class="nav">
+      <div class="nav-section">Workspace</div>
+      <button class="nav-item active" onclick="showView('dashboard')" id="nav-dashboard">
+        <i class="ti ti-layout-dashboard"></i> Dashboard
+      </button>
+      <button class="nav-item" onclick="showView('sops')" id="nav-sops">
+        <i class="ti ti-file-text"></i> SOPs
+        <span class="badge" id="sop-count">0</span>
+      </button>
+      <button class="nav-item" onclick="showView('announcements')" id="nav-announcements">
+        <i class="ti ti-speakerphone"></i> Announcements
+        <span class="badge" id="ann-count">0</span>
+      </button>
+      <div class="nav-section" style="margin-top:8px">Manager</div>
+      <button class="nav-item" onclick="showView('approvals')" id="nav-approvals">
+        <i class="ti ti-checks"></i> Approvals
+        <span class="badge pending" id="pending-count">0</span>
+      </button>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-row">
+        <div class="user-avatar">YO</div>
+        <div>
+          <div class="user-name">Your Name</div>
+          <div class="user-role">Customer Rep</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <span class="topbar-title" id="topbar-title">Dashboard</span>
+      <button class="btn" onclick="openModal('announcement')"><i class="ti ti-speakerphone"></i> New Announcement</button>
+      <button class="btn primary" onclick="openModal('sop')"><i class="ti ti-plus"></i> New SOP</button>
+    </div>
+
+    <div id="global-loader" class="global-loader">
+      <span class="spinner"></span>
+      <p>Loading workspace...</p>
+    </div>
+
+    <div class="content" id="main-content" style="display: none;">
+
+      <div id="view-dashboard">
+        <div class="stats-row" id="stats-row"></div>
+        <div class="section-header"><span class="section-title">Recent SOPs</span><button class="btn" onclick="showView('sops')" style="font-size:12px;padding:5px 10px">View all</button></div>
+        <div class="cards-grid" id="recent-sops"></div>
+        <div class="section-header" style="margin-top:26px"><span class="section-title">Latest Announcements</span><button class="btn" onclick="showView('announcements')" style="font-size:12px;padding:5px 10px">View all</button></div>
+        <div class="announce-list" id="recent-ann"></div>
+      </div>
+
+      <div id="view-sops" style="display:none">
+        <div class="filters">
+          <button class="filter-btn active" onclick="filterCards('all','sop',this)">All</button>
+          <button class="filter-btn" onclick="filterCards('approved','sop',this)">Approved</button>
+          <button class="filter-btn" onclick="filterCards('pending','sop',this)">Pending Review</button>
+          <button class="filter-btn" onclick="filterCards('draft','sop',this)">Drafts</button>
+          <div class="search-box"><i class="ti ti-search"></i><input type="text" placeholder="Search SOPs..." oninput="searchCards(this.value,'sop')"></div>
+        </div>
+        <div class="cards-grid" id="sop-grid"></div>
+      </div>
+
+      <div id="view-announcements" style="display:none">
+        <div class="filters">
+          <button class="filter-btn active" onclick="filterCards('all','ann',this)">All</button>
+          <button class="filter-btn" onclick="filterCards('active','ann',this)">Active</button>
+          <div class="search-box"><i class="ti ti-search"></i><input type="text" placeholder="Search announcements..." oninput="searchCards(this.value,'ann')"></div>
+        </div>
+        <div class="announce-list" id="ann-grid"></div>
+      </div>
+
+      <div id="view-approvals" style="display:none">
+        <div class="section-header"><span class="section-title">SOPs awaiting your approval</span></div>
+        <div class="cards-grid" id="approvals-grid"></div>
+        <div class="empty-state" id="approvals-empty" style="display:none">
+          <i class="ti ti-checks"></i>
+          <p>All caught up — no pending approvals.</p>
+        </div>
+      </div>
+
+      <div id="view-detail" style="display:none; padding:0; margin:-22px -26px;">
+        <div class="detail-header">
+          <button class="btn" onclick="closeDetail()"><i class="ti ti-arrow-left"></i> Back</button>
+          <div style="flex:1"></div>
+          <div id="detail-actions"></div>
+        </div>
+        <div class="detail-body-wrap">
+          <img id="detail-hero" class="detail-hero" alt="" style="display:none">
+          <div class="detail-meta" id="detail-meta"></div>
+          <div class="detail-title" id="detail-title"></div>
+          <div class="detail-content" id="detail-content"></div>
+          <div class="approval-box" id="approval-box" style="display:none">
+            <div class="approval-info" id="approval-info"></div>
+            <div class="approval-actions" id="approval-action-btns"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal-bg" onclick="closeModalBg(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <span class="modal-title" id="modal-title">New SOP</span>
+      <button class="btn" onclick="closeModal()" style="padding:5px 9px"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Title</label>
+        <input class="form-input" id="form-title" placeholder="e.g. How to handle a refund request">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Type</label>
+          <select class="form-input" id="form-type">
+            <option value="sop">SOP</option>
+            <option value="announcement">Announcement</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Category</label>
+          <input class="form-input" id="form-category" placeholder="e.g. Refunds, Escalation">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description / Summary</label>
+        <textarea class="form-input" id="form-desc" placeholder="Brief overview of what this covers..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Full Content / Steps</label>
+        <textarea class="form-input" id="form-content" placeholder="Write your detailed steps or content here..." style="min-height:140px"></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Cover Image (optional)</label>
+        <div class="img-upload" id="img-upload-area" style="padding: 10px; border: none; background: transparent; text-align: left;">
+          <input type="hidden" role="uploadcare-uploader" name="cover_image" id="ucare-input" data-crop="16:9" data-images-only />
+          <img id="img-preview" class="img-preview" alt="">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" id="modal-btn-draft" onclick="saveItem('draft')"><i class="ti ti-device-floppy"></i> Save as draft</button>
+      <button class="btn primary" id="modal-btn-submit" onclick="saveItem('pending')"><i class="ti ti-send"></i> Submit for Approval</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let items = [];
+let currentView = 'dashboard';
+let prevView = 'dashboard';
+let imgDataUrl = '';
+
+// Initialize Uploadcare Widget
+let widget;
+
+window.addEventListener('load', () => {
+  if (typeof uploadcare !== 'undefined') {
+    widget = uploadcare.Widget('[role=uploadcare-uploader]');
+    widget.onUploadComplete(function(info) {
+      imgDataUrl = info.cdnUrl; 
+      const p = document.getElementById('img-preview');
+      p.src = imgDataUrl;
+      p.style.display = 'block';
+    });
+  } else {
+    console.error("Uploadcare failed to load. Check your internet or Live Preview settings.");
+  }
+});
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// Fetch data from Neon Database via Vercel Serverless Function
+async function loadData() {
+  // Show global loader, hide content
+  document.getElementById('global-loader').style.display = 'flex';
+  document.getElementById('main-content').style.display = 'none';
+
+  try {
+    const response = await fetch('/api/getItems');
+    if (!response.ok) throw new Error('Failed to fetch');
+    const dbItems = await response.json();
+    
+    // Map database columns to frontend structure
+    items = dbItems.map(item => ({
+      id: item.id,
+      type: item.type,
+      title: item.title,
+      desc: item.description,
+      content: item.content,
+      category: item.category,
+      status: item.status,
+      author: item.author,
+      date: new Date(item.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+      img: item.img_url || ''
+    }));
+    
+  } catch (error) {
+    console.error("Failed to load data:", error);
+    toast("Database connection failed or missing data.");
+  } finally {
+    // Hide global loader, show content, render view
+    document.getElementById('global-loader').style.display = 'none';
+    document.getElementById('main-content').style.display = 'block';
+    showView(currentView); 
+  }
+}
+
+function showView(v) {
+  ['dashboard','sops','announcements','approvals','detail'].forEach(id => {
+    const el = document.getElementById('view-'+id);
+    if(el) el.style.display = 'none';
+    const n = document.getElementById('nav-'+id);
+    if(n) n.classList.remove('active');
+  });
+  document.getElementById('view-'+v).style.display = 'block';
+  const n = document.getElementById('nav-'+v);
+  if(n) n.classList.add('active');
+  const titles = {dashboard:'Dashboard',sops:'Standard Operating Procedures',announcements:'Announcements',approvals:'Pending Approvals'};
+  document.getElementById('topbar-title').textContent = titles[v] || '';
+  currentView = v;
+  if(v==='dashboard') renderDashboard();
+  if(v==='sops') renderSOPs(items.filter(i=>i.type==='sop'));
+  if(v==='announcements') renderAnn(items.filter(i=>i.type==='announcement'));
+  if(v==='approvals') renderApprovals();
+  updateCounts();
+}
+
+function updateCounts() {
+  document.getElementById('sop-count').textContent = items.filter(i=>i.type==='sop').length;
+  document.getElementById('ann-count').textContent = items.filter(i=>i.type==='announcement').length;
+  document.getElementById('pending-count').textContent = items.filter(i=>i.type==='sop'&&i.status==='pending').length;
+}
+
+function renderDashboard() {
+  const sops = items.filter(i=>i.type==='sop');
+  const anns = items.filter(i=>i.type==='announcement');
+  const approved = sops.filter(i=>i.status==='approved').length;
+  const pending = sops.filter(i=>i.status==='pending').length;
+  document.getElementById('stats-row').innerHTML = `
+    <div class="stat-card"><div class="stat-label">Total SOPs</div><div class="stat-val">${sops.length}</div></div>
+    <div class="stat-card"><div class="stat-label">Approved</div><div class="stat-val" style="color:#0F6E56">${approved}</div></div>
+    <div class="stat-card"><div class="stat-label">Pending Review</div><div class="stat-val" style="color:#854F0B">${pending}</div></div>
+    <div class="stat-card"><div class="stat-label">Announcements</div><div class="stat-val">${anns.length}</div></div>`;
+  renderSOPCards(document.getElementById('recent-sops'), sops.slice(0,3));
+  renderAnnCards(document.getElementById('recent-ann'), anns.slice(0,2));
+}
+
+function renderSOPs(list) { renderSOPCards(document.getElementById('sop-grid'), list); }
+
+function renderSOPCards(el, list) {
+  if(!list.length) { el.innerHTML=`<div class="empty-state" style="grid-column:1/-1"><i class="ti ti-file-off"></i><p>No SOPs found.</p></div>`; return; }
+  el.innerHTML = list.map(item => `
+    <div class="card" onclick="openDetail(${item.id})">
+      <div class="card-img ${item.img?'':''}">
+        ${item.img ? `<img src="${item.img}" alt="">` : `<i class="ti ti-file-text" style="font-size:30px"></i><span>No cover image</span>`}
+      </div>
+      <div class="card-body">
+        <div class="card-meta">
+          <span class="tag sop">SOP</span>
+          <span class="tag ${item.status}">${item.status==='approved'?'✓ Approved':item.status==='pending'?'Pending Review':'Draft'}</span>
+          ${item.category?`<span style="font-size:10px;color:var(--text-tertiary)">${item.category}</span>`:''}
+        </div>
+        <div class="card-title">${item.title}</div>
+        <div class="card-desc">${item.desc}</div>
+        <div class="card-footer">
+          <div class="avatar">${item.author.split(' ').map(w=>w[0]).join('').slice(0,2)}</div>
+          <span>${item.author}</span>
+          <span style="margin-left:auto">${item.date}</span>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function renderAnn(list) { renderAnnCards(document.getElementById('ann-grid'), list); }
+
+function renderAnnCards(el, list) {
+  if(!list.length) { el.innerHTML=`<div class="empty-state"><i class="ti ti-speakerphone"></i><p>No announcements found.</p></div>`; return; }
+  el.innerHTML = list.map(item => `
+    <div class="announce-card" onclick="openDetail(${item.id})">
+      <div class="announce-icon"><i class="ti ti-speakerphone"></i></div>
+      <div style="flex:1;min-width:0">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+          <span class="tag announcement">Announcement</span>
+          ${item.category?`<span style="font-size:10px;color:var(--text-tertiary)">${item.category}</span>`:''}
+        </div>
+        <div style="font-size:14px;font-weight:500;color:var(--text-primary);margin-bottom:4px">${item.title}</div>
+        <div style="font-size:12px;color:var(--text-secondary);line-height:1.5;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">${item.desc}</div>
+        <div class="card-footer" style="margin-top:8px">
+          <div class="avatar" style="background:#CCC0F6;color:#534AB7">${item.author.split(' ').map(w=>w[0]).join('').slice(0,2)}</div>
+          <span>${item.author}</span>
+          <span style="margin-left:auto">${item.date}</span>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function renderApprovals() {
+  const pending = items.filter(i=>i.type==='sop'&&i.status==='pending');
+  const el = document.getElementById('approvals-grid');
+  const emp = document.getElementById('approvals-empty');
+  if(!pending.length) { el.innerHTML=''; emp.style.display='block'; return; }
+  emp.style.display='none';
+  renderSOPCards(el, pending);
+}
+
+function openDetail(id) {
+  const item = items.find(i=>i.id===id);
+  if(!item) return;
+  prevView = currentView;
+  ['dashboard','sops','announcements','approvals'].forEach(v => {
+    const el = document.getElementById('view-'+v);
+    if(el) el.style.display='none';
+  });
+  document.getElementById('view-detail').style.display='block';
+  document.getElementById('topbar-title').textContent = item.title;
+
+  const hero = document.getElementById('detail-hero');
+  if(item.img) { hero.src=item.img; hero.style.display='block'; } else { hero.style.display='none'; }
+
+  document.getElementById('detail-meta').innerHTML = `
+    <span class="tag ${item.type==='sop'?'sop':'announcement'}">${item.type==='sop'?'SOP':'Announcement'}</span>
+    <span class="tag ${item.status}">${item.status==='approved'?'✓ Approved':item.status==='pending'?'Pending Review':item.status==='active'?'Active':'Draft'}</span>
+    ${item.category?`<span style="font-size:12px;color:var(--text-tertiary)">${item.category}</span>`:''}
+    <span style="font-size:12px;color:var(--text-tertiary);margin-left:auto">${item.author} · ${item.date}</span>`;
+
+  document.getElementById('detail-title').textContent = item.title;
+  document.getElementById('detail-content').textContent = item.content;
+
+  const box = document.getElementById('approval-box');
+  const info = document.getElementById('approval-info');
+  const btns = document.getElementById('approval-action-btns');
+
+  // Passing `this` to updateStatus to target the exact button clicked
+  if(item.type==='sop' && item.status==='pending') {
+    box.style.display='flex';
+    info.innerHTML = `<strong>Awaiting manager approval</strong><br>This SOP has been submitted and is pending review. Approve to make it visible to the full team.`;
+    btns.innerHTML = `
+      <button class="btn danger" onclick="updateStatus(${id},'draft', this)"><i class="ti ti-x"></i> Reject</button>
+      <button class="btn success" onclick="updateStatus(${id},'approved', this)"><i class="ti ti-check"></i> Approve</button>`;
+  } else if(item.type==='sop' && item.status==='approved') {
+    box.style.display='flex';
+    info.innerHTML = `<strong style="color:#0F6E56">✓ Manager approved</strong><br>This SOP is approved and visible to the full team.`;
+    btns.innerHTML = `<button class="btn danger" onclick="updateStatus(${id},'draft', this)"><i class="ti ti-arrow-back-up"></i> Revoke approval</button>`;
+  } else {
+    box.style.display='none';
+  }
+
+  document.getElementById('detail-actions').innerHTML = `<button class="btn" onclick="editItem(${id})"><i class="ti ti-edit"></i> Edit</button>`;
+}
+
+function closeDetail() { showView(prevView||'dashboard'); }
+
+// Update status to Database (Approvals/Rejections) with Loading State
+async function updateStatus(id, status, btnEl) {
+  // Capture original content and apply loading state
+  const originalHtml = btnEl.innerHTML;
+  btnEl.disabled = true;
+  btnEl.innerHTML = `<span class="spinner"></span> Updating...`;
+
+  try {
+    await fetch('/api/updateStatus', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, status })
+    });
+    
+    const msg = status==='approved'?'SOP approved and published!':status==='draft'?'SOP moved back to draft.':'Status updated.';
+    toast(msg);
+    await loadData(); // Reload data gracefully resets view
+    openDetail(id); // Re-render detail view with updated status
+  } catch (error) {
+    toast("Error updating status.");
+    // Revert button if failed
+    btnEl.disabled = false;
+    btnEl.innerHTML = originalHtml;
+  }
+}
+
+function editItem(id) {
+  const item = items.find(i=>i.id===id);
+  if(!item) return;
+  document.getElementById('form-title').value = item.title;
+  document.getElementById('form-type').value = item.type;
+  document.getElementById('form-category').value = item.category||'';
+  document.getElementById('form-desc').value = item.desc;
+  document.getElementById('form-content').value = item.content;
+  if(item.img) { 
+    imgDataUrl = item.img; 
+    const p=document.getElementById('img-preview'); 
+    p.src=item.img; 
+    p.style.display='block'; 
+    if (widget) widget.value(item.img);
+  }
+  document.getElementById('modal-title').textContent = 'Edit';
+  document.getElementById('modal-bg').classList.add('open');
+  document.getElementById('modal-bg').dataset.editId = id;
+}
+
+function filterCards(status, type, btn) {
+  btn.closest('.filters').querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  let list = items.filter(i=>i.type===(type==='sop'?'sop':'announcement'));
+  if(status!=='all') list = list.filter(i=>i.status===status);
+  if(type==='sop') renderSOPCards(document.getElementById('sop-grid'), list);
+  else renderAnnCards(document.getElementById('ann-grid'), list);
+}
+
+function searchCards(q, type) {
+  const lc = q.toLowerCase();
+  let list = items.filter(i=>i.type===(type==='sop'?'sop':'announcement'));
+  if(q) list = list.filter(i=>i.title.toLowerCase().includes(lc)||i.desc.toLowerCase().includes(lc));
+  if(type==='sop') renderSOPCards(document.getElementById('sop-grid'), list);
+  else renderAnnCards(document.getElementById('ann-grid'), list);
+}
+
+function openModal(type) {
+  document.getElementById('form-title').value='';
+  document.getElementById('form-type').value=type;
+  document.getElementById('form-category').value='';
+  document.getElementById('form-desc').value='';
+  document.getElementById('form-content').value='';
+  imgDataUrl='';
+  if (widget) widget.value(null);
+  const p=document.getElementById('img-preview'); p.src=''; p.style.display='none';
+  document.getElementById('modal-title').textContent = type==='sop'?'New SOP':'New Announcement';
+  document.getElementById('modal-bg').removeAttribute('data-edit-id');
+  document.getElementById('modal-bg').classList.add('open');
+}
+
+function closeModal() { document.getElementById('modal-bg').classList.remove('open'); }
+function closeModalBg(e) { if(e.target===document.getElementById('modal-bg')) closeModal(); }
+
+// Save to Database with Loading State
+async function saveItem(status) {
+  const title = document.getElementById('form-title').value.trim();
+  if(!title) { alert('Please enter a title.'); return; }
+  
+  const newItem = {
+    type: document.getElementById('form-type').value,
+    title: title,
+    category: document.getElementById('form-category').value.trim(),
+    description: document.getElementById('form-desc').value.trim(),
+    content: document.getElementById('form-content').value.trim(),
+    status: status,
+    author: 'Your Name', 
+    img_url: imgDataUrl
+  };
+
+  const editId = document.getElementById('modal-bg').dataset.editId;
+  
+  // Set Button Loading States
+  const btnDraft = document.getElementById('modal-btn-draft');
+  const btnSubmit = document.getElementById('modal-btn-submit');
+  const isDraft = status === 'draft';
+  
+  const targetBtn = isDraft ? btnDraft : btnSubmit;
+  const originalHtml = targetBtn.innerHTML;
+
+  btnDraft.disabled = true;
+  btnSubmit.disabled = true;
+  targetBtn.innerHTML = `<span class="spinner"></span> ${isDraft ? 'Saving...' : 'Submitting...'}`;
+
+  try {
+    if(editId) {
+      await fetch('/api/updateItem', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: editId, ...newItem })
+      });
+      toast('Item updated successfully.');
+    } else {
+      await fetch('/api/addItem', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newItem)
+      });
+      toast(status === 'pending' ? 'Submitted for approval!' : 'Saved as draft.');
+    }
+    
+    closeModal();
+    imgDataUrl = '';
+    const p = document.getElementById('img-preview');
+    p.src = ''; p.style.display = 'none';
+    if (widget) widget.value(null);
+    
+    await loadData();
+  } catch (error) {
+    console.error(error);
+    toast("Error saving item.");
+  } finally {
+    // Revert buttons visually just in case modal is reopened later
+    btnDraft.disabled = false;
+    btnSubmit.disabled = false;
+    targetBtn.innerHTML = originalHtml;
+  }
+}
+
+// Init Load from Neon DB
+loadData();
+
+</script>
+</body>
+</html>
